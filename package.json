@@ -1,0 +1,66 @@
+{
+  "name": "devdns-od2",
+  "version": "1.0.0",
+  "description": "Local DNS Controller for all development stacks",
+  "main": "dist/main/main.js",
+  "scripts": {
+    "build:main": "tsc -p tsconfig.main.json",
+    "build:renderer": "node esbuild.config.js",
+    "build": "npm run build:main && npm run build:renderer",
+    "start": "npm run build && electron .",
+    "dev": "npm run build && electron . --dev",
+    "dist": "npm run build && electron-builder",
+    "dist:win": "npm run build && electron-builder --win",
+    "postinstall": "electron-builder install-app-deps"
+  },
+  "keywords": ["dns", "local", "development", "electron"],
+  "author": "DevDNS OD2",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/fs-extra": "^11.0.4",
+    "@types/http-proxy": "^1.17.14",
+    "@types/node": "^20.14.0",
+    "electron": "^30.0.0",
+    "electron-builder": "^24.13.3",
+    "esbuild": "^0.21.5",
+    "typescript": "^5.4.5"
+  },
+  "dependencies": {
+    "detect-port": "^1.6.1",
+    "dns2": "^2.1.0",
+    "fs-extra": "^11.2.0",
+    "http-proxy": "^1.18.1",
+    "sudo-prompt": "^9.2.1"
+  },
+  "build": {
+    "appId": "com.devdns.od2",
+    "productName": "DevDNS OD2",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "assets/**/*",
+      "node_modules/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "assets/icon.ico",
+      "requestedExecutionLevel": "requireAdministrator"
+    },
+    "mac": {
+      "target": "dmg",
+      "icon": "assets/icon.icns"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "installerIcon": "assets/icon.ico"
+    }
+  }
+}

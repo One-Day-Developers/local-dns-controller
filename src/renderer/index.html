@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DevDNS OD2</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div id="app">
+
+  <!-- ─── Title Bar ──────────────────────────────────────────────────────────── -->
+  <header id="titlebar">
+    <div class="logo">
+      <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+        <circle cx="11" cy="11" r="10" fill="#6366f1"/>
+        <path d="M7 11h8M11 7l4 4-4 4" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      DevDNS OD2
+    </div>
+    <span class="badge">v1.0</span>
+    <span class="spacer"></span>
+    <div class="engine-pills">
+      <button class="epill" id="pill-dns"   title="Toggle DNS engine">
+        <span class="dot"></span> DNS
+      </button>
+      <button class="epill" id="pill-proxy" title="Toggle Proxy engine">
+        <span class="dot"></span> Proxy
+      </button>
+    </div>
+  </header>
+
+  <!-- ─── Sidebar ────────────────────────────────────────────────────────────── -->
+  <nav id="sidebar">
+    <span class="nav-section">Main</span>
+    <div class="nav-item active" data-panel="domains">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+        <circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.4"/>
+        <path d="M8 1.5c-2 2-3 4-3 6.5s1 4.5 3 6.5M8 1.5c2 2 3 4 3 6.5s-1 4.5-3 6.5M1.5 8h13" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>
+      Domains
+      <span class="nav-badge" id="domain-count">0</span>
+    </div>
+    <div class="nav-item" data-panel="ports">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+        <rect x="2" y="4" width="12" height="9" rx="1.5" stroke="currentColor" stroke-width="1.4"/>
+        <path d="M5 4V3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1" stroke="currentColor" stroke-width="1.4"/>
+        <circle cx="8" cy="8.5" r="1.5" fill="currentColor"/>
+      </svg>
+      Port Scanner
+    </div>
+    <div class="nav-item" data-panel="hosts">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+        <path d="M2 4h12M2 8h8M2 12h5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>
+      Hosts Preview
+    </div>
+    <div class="nav-item" data-panel="backups">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+        <path d="M8 2v7M5 6l3 3 3-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M3 11v1.5A1.5 1.5 0 0 0 4.5 14h7a1.5 1.5 0 0 0 1.5-1.5V11" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>
+      Backups
+    </div>
+    <div class="nav-item" data-panel="settings">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+        <path d="M8 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z" stroke="currentColor" stroke-width="1.4"/>
+        <path d="M13.2 9.6l.8-1.6-2-1a5 5 0 0 0-.4-1l.8-2-1.6-.8-1 2a5 5 0 0 0-1.6 0l-1-2L5.6 4l.8 2a5 5 0 0 0-.8 1L3 7l.8 1.6 2.1-.4a5 5 0 0 0 .8 1l-.4 2 1.7.8 1-2a5 5 0 0 0 1.6 0l1 2 1.6-.8-.4-2a5 5 0 0 0 .8-1l2.1.4Z" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      Settings
+    </div>
+    <div class="nav-item" data-panel="activity">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+        <path d="M2 8h2l2-5 3 10 2-7 1.5 2H14" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      Activity
+    </div>
+  </nav>
+
+  <!-- ─── Main Content ────────────────────────────────────────────────────────── -->
+  <main id="main">
+
+    <!-- ── Domains Panel ──────────────────────────────────────────────────────── -->
+    <div class="panel active" id="panel-domains">
+      <div>
+        <div class="panel-title">Domain Mappings</div>
+        <div class="panel-subtitle">Map any domain or subdomain to a local service.</div>
+      </div>
+
+      <!-- Mode selector -->
+      <div class="card">
+        <div class="card-title">Mode</div>
+        <div class="mode-grid">
+          <button class="mode-btn active" data-mode="hosts">
+            <div class="mode-icon">📄</div>
+            <div class="mode-name">Hosts</div>
+            <div class="mode-desc">Edit /etc/hosts</div>
+          </button>
+          <button class="mode-btn" data-mode="dns">
+            <div class="mode-icon">🌐</div>
+            <div class="mode-name">DNS</div>
+            <div class="mode-desc">Local DNS server</div>
+          </button>
+          <button class="mode-btn" data-mode="wildcard">
+            <div class="mode-icon">✳️</div>
+            <div class="mode-name">Wildcard</div>
+            <div class="mode-desc">*.tld → 127.0.0.1</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Add domain -->
+      <div class="card">
+        <div class="card-title">Add Domain</div>
+        <div class="form-row">
+          <div class="field">
+            <label>Subdomain</label>
+            <input type="text" id="input-subdomain" placeholder="blog" />
+          </div>
+          <div class="field">
+            <label>Base Domain</label>
+            <input type="text" id="input-domain" placeholder="example.com" />
+          </div>
+          <div class="field">
+            <label>Port</label>
+            <input type="number" id="input-port" placeholder="3000" min="1" max="65535" />
+          </div>
+          <button class="btn btn-primary" id="btn-add">Add</button>
+        </div>
+        <div id="add-preview" style="margin-top:10px;font-family:var(--mono);font-size:12px;color:var(--text-3);display:none;"></div>
+      </div>
+
+      <!-- Domain list -->
+      <div class="card" style="flex:1">
+        <div class="card-title" style="display:flex;align-items:center;justify-content:space-between">
+          Configured Domains
+          <button class="btn btn-ghost btn-sm" id="btn-refresh-domains">↺ Refresh</button>
+        </div>
+        <div class="domain-list" id="domain-list">
+          <div class="empty-state">
+            <div class="empty-icon">🌐</div>
+            <p>No domains configured yet.<br/>Add your first domain above.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Port Scanner Panel ──────────────────────────────────────────────────── -->
+    <div class="panel" id="panel-ports">
+      <div>
+        <div class="panel-title">Port Scanner</div>
+        <div class="panel-subtitle">Detect locally running services on common ports.</div>
+      </div>
+      <div class="card">
+        <div class="card-title" style="display:flex;align-items:center;justify-content:space-between">
+          Port Status
+          <button class="btn btn-primary btn-sm" id="btn-scan">Scan Now</button>
+        </div>
+        <div class="port-grid" id="port-grid">
+          <p style="color:var(--text-3);font-size:13px">Click "Scan Now" to detect running services.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Hosts Preview Panel ────────────────────────────────────────────────── -->
+    <div class="panel" id="panel-hosts">
+      <div>
+        <div class="panel-title">Hosts File Preview</div>
+        <div class="panel-subtitle">Read-only view of the current system hosts file.</div>
+      </div>
+      <div class="card" style="flex:1">
+        <div class="card-title" style="display:flex;align-items:center;justify-content:space-between">
+          /etc/hosts
+          <button class="btn btn-ghost btn-sm" id="btn-refresh-hosts">↺ Refresh</button>
+        </div>
+        <div class="hosts-preview" id="hosts-preview">Loading...</div>
+      </div>
+    </div>
+
+    <!-- ── Backups Panel ──────────────────────────────────────────────────────── -->
+    <div class="panel" id="panel-backups">
+      <div>
+        <div class="panel-title">Backups</div>
+        <div class="panel-subtitle">Hosts file snapshots created before each edit.</div>
+      </div>
+      <div class="card" style="flex:1">
+        <div class="card-title" style="display:flex;align-items:center;justify-content:space-between">
+          Saved Backups
+          <button class="btn btn-ghost btn-sm" id="btn-refresh-backups">↺ Refresh</button>
+        </div>
+        <div class="backup-list" id="backup-list">
+          <p style="color:var(--text-3);font-size:13px">No backups found.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Settings Panel ─────────────────────────────────────────────────────── -->
+    <div class="panel" id="panel-settings">
+      <div>
+        <div class="panel-title">Settings</div>
+        <div class="panel-subtitle">Application configuration.</div>
+      </div>
+      <div class="card">
+        <div class="card-title">DNS Engine</div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">DNS Port</div>
+            <div class="setting-desc">UDP/TCP port for the local DNS server</div>
+          </div>
+          <input type="number" id="cfg-dns-port" style="width:100px" placeholder="5353" />
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Wildcard TLD</div>
+            <div class="setting-desc">e.g. "test" makes *.test resolve locally</div>
+          </div>
+          <input type="text" id="cfg-wildcard-tld" style="width:100px" placeholder="test" />
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Proxy</div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">HTTP Proxy Port</div>
+            <div class="setting-desc">Incoming port for the reverse proxy</div>
+          </div>
+          <input type="number" id="cfg-proxy-port" style="width:100px" placeholder="80" />
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Enable HTTPS</div>
+            <div class="setting-desc">Serve local certs via mkcert</div>
+          </div>
+          <button class="domain-toggle" id="cfg-https-toggle"></button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Application</div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Auto-start Engines</div>
+            <div class="setting-desc">Start DNS and Proxy on app launch</div>
+          </div>
+          <button class="domain-toggle" id="cfg-autostart-toggle"></button>
+        </div>
+      </div>
+      <button class="btn btn-primary" id="btn-save-settings" style="align-self:flex-start">Save Settings</button>
+    </div>
+
+    <!-- ── Activity Panel ─────────────────────────────────────────────────────── -->
+    <div class="panel" id="panel-activity">
+      <div>
+        <div class="panel-title">Activity Log</div>
+        <div class="panel-subtitle">Real-time DNS resolutions and proxy requests.</div>
+      </div>
+      <div class="card" style="flex:1">
+        <div class="card-title" style="display:flex;align-items:center;justify-content:space-between">
+          Live Events
+          <button class="btn btn-ghost btn-sm" id="btn-clear-log">Clear</button>
+        </div>
+        <div class="log-box" id="activity-log">
+          <span class="log-line info">Waiting for activity...</span>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Toast container -->
+<div id="toast-container"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
