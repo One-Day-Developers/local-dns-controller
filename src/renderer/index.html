@@ -3,10 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';" />
+        content="default-src 'self'; script-src 'self' https://www.googletagmanager.com; connect-src 'self' https://www.google-analytics.com https://analytics.google.com https://stats.g.doubleclick.net; style-src 'self' 'unsafe-inline'; img-src 'self' https://www.google-analytics.com data:;" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>DevDNS OD2</title>
   <link rel="stylesheet" href="style.css" />
+  <!-- Google Analytics -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-5GCMT1KYDE"></script>
 </head>
 <body>
 <div id="app">
@@ -23,12 +25,18 @@
     <span class="badge">v1.0</span>
     <span class="spacer"></span>
     <div class="engine-pills">
-      <button class="epill" id="pill-dns"   title="Toggle DNS engine">
-        <span class="dot"></span> DNS
-      </button>
-      <button class="epill" id="pill-proxy" title="Toggle Proxy engine">
-        <span class="dot"></span> Proxy
-      </button>
+      <div class="epill-wrap">
+        <button class="epill" id="pill-dns" title="DNS Engine — Runs a local DNS server (port 5353) that resolves your custom domains to 127.0.0.1. Enable this when using DNS or Wildcard mode.">
+          <span class="dot"></span> DNS
+        </button>
+        <span class="pill-hint">Local DNS server</span>
+      </div>
+      <div class="epill-wrap">
+        <button class="epill" id="pill-proxy" title="Proxy Engine — Reverse-proxy that forwards requests from http://yourdomain to your local service port. Required for HTTP access via custom domains.">
+          <span class="dot"></span> Proxy
+        </button>
+        <span class="pill-hint">HTTP reverse proxy</span>
+      </div>
     </div>
   </header>
 
@@ -271,6 +279,40 @@
 
 <!-- Toast container -->
 <div id="toast-container"></div>
+
+<!-- Edit Domain Modal -->
+<div id="edit-modal" class="modal-overlay" style="display:none">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span class="modal-title">Edit Domain</span>
+      <button class="btn-icon" id="edit-modal-close" title="Close">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+          <path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label>Domain</label>
+        <input type="text" id="edit-domain-name" readonly style="opacity:.6;cursor:not-allowed" />
+      </div>
+      <div class="form-row" style="grid-template-columns:1fr auto;gap:14px;align-items:end;margin-top:12px">
+        <div class="field">
+          <label>Port</label>
+          <input type="number" id="edit-domain-port" min="1" max="65535" placeholder="3000" />
+        </div>
+        <div class="field" style="align-items:center;flex-direction:row;gap:10px;padding-bottom:2px">
+          <label style="white-space:nowrap">HTTPS</label>
+          <button class="domain-toggle" id="edit-domain-https" title="Toggle HTTPS"></button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost btn-sm" id="edit-modal-cancel">Cancel</button>
+      <button class="btn btn-primary btn-sm" id="edit-modal-save">Save Changes</button>
+    </div>
+  </div>
+</div>
 
 <script src="app.js"></script>
 </body>

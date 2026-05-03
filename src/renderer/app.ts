@@ -4,11 +4,25 @@
 import type { DevDnsAPI, DomainEntry, AppConfig, BackupEntry, PortScanResult } from "../shared/types";
 
 declare global {
-  interface Window { devdns: DevDnsAPI; }
+  interface Window {
+    devdns: DevDnsAPI;
+    // Google Analytics
+    dataLayer: unknown[];
+    gtag: (...args: unknown[]) => void;
+  }
 }
 
 // api is assigned inside init() after verifying the preload injected it.
 let api: DevDnsAPI;
+
+// ─── Google Analytics ─────────────────────────────────────────────────────────
+
+function initAnalytics(): void {
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function (...args: unknown[]) { window.dataLayer.push(args); };
+  window.gtag("js", new Date());
+  window.gtag("config", "G-5GCMT1KYDE");
+}
 
 // ─── State ────────────────────────────────────────────────────────────────────
 
@@ -277,6 +291,11 @@ function renderDomainList(): void {
             <path d="M2 2h10v10M12 2 5 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </button>
+        <button class="btn-icon" data-action="edit" data-domain="${escHtml(d.domain)}" title="Edit domain">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+            <path d="M9.5 2.5l2 2L4 12H2v-2L9.5 2.5Z" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
         <button class="btn-icon" data-action="delete" data-domain="${escHtml(d.domain)}" title="Remove domain" style="color:var(--red)">
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
             <path d="M2 4h10M5 4V3h4v1M6 7v3M8 7v3M3 4l1 7h6l1-7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
@@ -294,6 +313,7 @@ function renderDomainList(): void {
       const domain = el.dataset.domain!;
       if (action === "toggle") handleToggle(domain);
       if (action === "open")   handleOpen(domain);
+      if (action === "edit")   openEditModal(domain);
       if (action === "delete") handleDelete(domain);
     });
   });
@@ -318,6 +338,67 @@ async function handleDelete(domain: string): Promise<void> {
   toast(`${domain} removed.`, "info");
   logEntry(`Removed ${domain}.`, "warn");
   await loadDomains();
+}
+
+// ─── Edit Domain Modal ─────────────────────────────────────────────────────
+
+let editHttps = false;
+
+function openEditModal(domain: string): void {
+  const entry = domains.find((d) => d.domain === domain);
+  if (!entry) return;
+
+  ($('edit-domain-name') as HTMLInputElement).value = entry.domain;
+  ($('edit-domain-port') as HTMLInputElement).value = String(entry.port);
+  editHttps = entry.https;
+  $('edit-domain-https').classList.toggle('on', editHttps);
+  $('edit-modal').style.display = 'flex';
+  ($('edit-domain-port') as HTMLInputElement).focus();
+}
+
+function closeEditModal(): void {
+  $('edit-modal').style.display = 'none';
+}
+
+function initEditModal(): void {
+  $('edit-domain-https').addEventListener('click', () => {
+    editHttps = !editHttps;
+    $('edit-domain-https').classList.toggle('on', editHttps);
+  });
+
+  $('edit-modal-close').addEventListener('click', closeEditModal);
+  $('edit-modal-cancel').addEventListener('click', closeEditModal);
+
+  $('edit-modal').addEventListener('click', (e) => {
+    if ((e.target as HTMLElement).id === 'edit-modal') closeEditModal();
+  });
+
+  $('edit-modal-save').addEventListener('click', async () => {
+    const domain = ($('edit-domain-name') as HTMLInputElement).value;
+    const port   = parseInt(($('edit-domain-port') as HTMLInputElement).value, 10);
+
+    if (!port || port < 1 || port > 65535) { toast('Enter a valid port (1–65535).', 'error'); return; }
+
+    $('edit-modal-save').setAttribute('disabled', 'true');
+    try {
+      const res = await api.editDomain(domain, { port, https: editHttps });
+      if (!res.success) { toast(res.error ?? 'Edit failed.', 'error'); return; }
+      toast(`${domain} updated.`, 'success');
+      logEntry(`Updated ${domain} → localhost:${port}`, 'good');
+      closeEditModal();
+      await loadDomains();
+    } catch (e) {
+      toast(String(e), 'error');
+    } finally {
+      $('edit-modal-save').removeAttribute('disabled');
+    }
+  });
+
+  // Allow Enter key on port field to save
+  ($('edit-domain-port') as HTMLInputElement).addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') $('edit-modal-save').click();
+    if (e.key === 'Escape') closeEditModal();
+  });
 }
 
 // ─── Port Scanner ─────────────────────────────────────────────────────────────
@@ -494,6 +575,20 @@ function bindEngineEvents(): void {
       $("pill-proxy").classList.add("error");
     }
   });
+
+  // Tray-triggered engine toggles need to sync the UI pills
+  api.onEngineStatusChange((info) => {
+    if (info.engine === "dns") {
+      dnsRunning = info.running;
+      updatePill("pill-dns", dnsRunning);
+      logEntry(`DNS engine ${dnsRunning ? "started" : "stopped"} via tray.`, dnsRunning ? "good" : "warn");
+    }
+    if (info.engine === "proxy") {
+      proxyRunning = info.running;
+      updatePill("pill-proxy", proxyRunning);
+      logEntry(`Proxy engine ${proxyRunning ? "started" : "stopped"} via tray.`, proxyRunning ? "good" : "warn");
+    }
+  });
 }
 
 // ─── Domain Refresh button ────────────────────────────────────────────────────
@@ -531,6 +626,7 @@ async function init(): Promise<void> {
   }
 
   try {
+    initAnalytics();
     initNav();
     bindPills();
     initModeButtons();
@@ -541,6 +637,7 @@ async function init(): Promise<void> {
     initSettings();
     initActivityPanel();
     initDomainRefresh();
+    initEditModal();
     bindEngineEvents();
 
     // Load initial data in parallel

@@ -33,6 +33,7 @@ export function registerIpcHandlers(deps: {
   config:        AppConfig;
   saveConfig:    (cfg: AppConfig) => Promise<void>;
   win:           () => BrowserWindow | null;
+  rebuildTray:   () => void;
 }): void {
   const {
     domainManager,
@@ -44,6 +45,7 @@ export function registerIpcHandlers(deps: {
     portDetector,
     config,
     saveConfig,
+    rebuildTray,
   } = deps;
 
   // ─── Domains ────────────────────────────────────────────────────────────────
@@ -114,6 +116,28 @@ export function registerIpcHandlers(deps: {
     }
   });
 
+  ipcMain.handle(
+    IPC.EDIT_DOMAIN,
+    async (_event, domain: string, patch: { port?: number; https?: boolean }) => {
+      try {
+        const entry = await domainManager.update(domain, patch);
+
+        // Re-sync hosts file if in hosts mode
+        if (config.mode === "hosts") {
+          const enabled = domainManager.getEnabled();
+          await hostsManager.syncHosts(enabled.map((d) => ({ domain: d.domain, ip: d.ip })));
+        }
+
+        dnsEngine.setDomains(domainManager.getEnabled());
+        proxyEngine.setDomains(domainManager.getEnabled());
+
+        return ok(entry);
+      } catch (e) {
+        return fail(e);
+      }
+    }
+  );
+
   // ─── Config ─────────────────────────────────────────────────────────────────
 
   ipcMain.handle(IPC.GET_CONFIG, async () => {
@@ -156,6 +180,8 @@ export function registerIpcHandlers(deps: {
   ipcMain.handle(IPC.START_DNS, async () => {
     try {
       await dnsEngine.start();
+      rebuildTray();
+      deps.win()?.webContents.send("engineStatusChange", { engine: "dns", running: true });
       return ok({ running: true, port: 5353 });
     } catch (e) {
       return fail(e);
@@ -165,6 +191,8 @@ export function registerIpcHandlers(deps: {
   ipcMain.handle(IPC.STOP_DNS, async () => {
     try {
       await dnsEngine.stop();
+      rebuildTray();
+      deps.win()?.webContents.send("engineStatusChange", { engine: "dns", running: false });
       return ok({ running: false });
     } catch (e) {
       return fail(e);
@@ -180,6 +208,8 @@ export function registerIpcHandlers(deps: {
   ipcMain.handle(IPC.START_PROXY, async () => {
     try {
       await proxyEngine.start();
+      rebuildTray();
+      deps.win()?.webContents.send("engineStatusChange", { engine: "proxy", running: true });
       return ok({ running: true });
     } catch (e) {
       return fail(e);
@@ -189,6 +219,8 @@ export function registerIpcHandlers(deps: {
   ipcMain.handle(IPC.STOP_PROXY, async () => {
     try {
       await proxyEngine.stop();
+      rebuildTray();
+      deps.win()?.webContents.send("engineStatusChange", { engine: "proxy", running: false });
       return ok({ running: false });
     } catch (e) {
       return fail(e);

@@ -12,8 +12,8 @@ const api = {
   addDomain:      (payload: { subdomain: string; domain: string; port: number; https?: boolean }) =>
     ipcRenderer.invoke(IPC.ADD_DOMAIN, payload),
   removeDomain:   (domain: string)  => ipcRenderer.invoke(IPC.REMOVE_DOMAIN, domain),
-  toggleDomain:   (domain: string)  => ipcRenderer.invoke(IPC.TOGGLE_DOMAIN, domain),
-
+  toggleDomain:   (domain: string)  => ipcRenderer.invoke(IPC.TOGGLE_DOMAIN, domain),  editDomain:     (domain: string, patch: { port?: number; https?: boolean }) =>
+    ipcRenderer.invoke(IPC.EDIT_DOMAIN, domain, patch),
   // ─── Config ─────────────────────────────────────────────────────────────
   getConfig:      () => ipcRenderer.invoke(IPC.GET_CONFIG),
   updateConfig:   (patch: object)   => ipcRenderer.invoke(IPC.UPDATE_CONFIG, patch),
@@ -48,7 +48,8 @@ const api = {
   },
   onEngineError:  (cb: (info: { engine: string; message: string }) => void) => {
     ipcRenderer.on("engineError", (_e, info) => cb(info));
-  },
-};
+  },  onEngineStatusChange: (cb: (info: { engine: string; running: boolean }) => void) => {
+    ipcRenderer.on("engineStatusChange", (_e, info) => cb(info));
+  },};
 
 contextBridge.exposeInMainWorld("devdns", api as DevDnsAPI);

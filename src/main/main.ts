@@ -145,6 +145,74 @@ function createWindow(): BrowserWindow {
   return win;
 }
 
+function buildTrayMenu(): Menu {
+  const dnsRunning   = dnsEngine.isRunning();
+  const proxyRunning = proxyEngine.isRunning();
+
+  return Menu.buildFromTemplate([
+    {
+      label: "Open DevDNS OD2",
+      click: () => {
+        mainWindow?.show();
+        mainWindow?.focus();
+      },
+    },
+    { type: "separator" },
+    {
+      label: dnsRunning ? "⚡ Stop DNS Engine" : "▶ Start DNS Engine",
+      click: async () => {
+        try {
+          if (dnsEngine.isRunning()) {
+            await dnsEngine.stop();
+            mainWindow?.webContents.send("engineStatusChange", { engine: "dns", running: false });
+          } else {
+            await dnsEngine.start();
+            mainWindow?.webContents.send("engineStatusChange", { engine: "dns", running: true });
+          }
+        } catch (e) {
+          console.error("Tray DNS toggle error:", e);
+        }
+        rebuildTray();
+      },
+    },
+    {
+      label: proxyRunning ? "⚡ Stop Proxy Engine" : "▶ Start Proxy Engine",
+      click: async () => {
+        try {
+          if (proxyEngine.isRunning()) {
+            await proxyEngine.stop();
+            mainWindow?.webContents.send("engineStatusChange", { engine: "proxy", running: false });
+          } else {
+            await proxyEngine.start();
+            mainWindow?.webContents.send("engineStatusChange", { engine: "proxy", running: true });
+          }
+        } catch (e) {
+          console.error("Tray proxy toggle error:", e);
+        }
+        rebuildTray();
+      },
+    },
+    { type: "separator" },
+    {
+      label: "Quit",
+      click: () => {
+        tray?.destroy();
+        app.exit(0);
+      },
+    },
+  ]);
+}
+
+function rebuildTray(): void {
+  if (!tray) return;
+  tray.setContextMenu(buildTrayMenu());
+
+  // Update tooltip to reflect running state
+  const d = dnsEngine.isRunning()   ? "DNS ✓" : "DNS ✗";
+  const p = proxyEngine.isRunning() ? "Proxy ✓" : "Proxy ✗";
+  tray.setToolTip(`DevDNS OD2 — ${d}  ${p}`);
+}
+
 function buildTray(): void {
   try {
     const iconPath = path.join(__dirname, "../../assets/tray-icon.png");
@@ -153,27 +221,7 @@ function buildTray(): void {
       : nativeImage.createEmpty();
 
     tray = new Tray(icon);
-    tray.setToolTip("DevDNS OD2");
-
-    const contextMenu = Menu.buildFromTemplate([
-      {
-        label: "Open DevDNS OD2",
-        click: () => {
-          mainWindow?.show();
-          mainWindow?.focus();
-        },
-      },
-      { type: "separator" },
-      {
-        label: "Quit",
-        click: () => {
-          tray?.destroy();
-          app.exit(0);
-        },
-      },
-    ]);
-
-    tray.setContextMenu(contextMenu);
+    rebuildTray();
 
     tray.on("click", () => {
       mainWindow?.show();
@@ -221,6 +269,7 @@ app.whenReady().then(async () => {
       config,
       saveConfig,
       win: () => mainWindow,
+      rebuildTray,
     });
 
     // Create UI

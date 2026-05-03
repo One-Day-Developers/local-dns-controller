@@ -6,21 +6,36 @@ import { execSync } from "child_process";
 
 const APP_NAME = "DevDNS OD2";
 
+// If the process was relaunched with --elevated, we already went through UAC.
+const WAS_ELEVATED_LAUNCH = process.argv.includes("--elevated");
+
+// Cache result so `net session` only runs once per process lifetime.
+let _adminCached: boolean | null = null;
+
 /**
  * Returns true if the current process already has administrator / root privileges.
  * On Windows: tries `net session` — succeeds only for admins.
  * On macOS/Linux: checks effective UID === 0.
+ * Result is cached after first call so UAC is never triggered more than once.
  */
 export function isAdmin(): boolean {
+  // If we were relaunched via UAC we are already elevated — trust the flag.
+  if (WAS_ELEVATED_LAUNCH) return true;
+
+  if (_adminCached !== null) return _adminCached;
+
   if (process.platform === "win32") {
     try {
       execSync("net session", { stdio: "ignore" });
-      return true;
+      _adminCached = true;
     } catch {
-      return false;
+      _adminCached = false;
     }
+    return _adminCached;
   }
-  return typeof process.getuid === "function" && process.getuid() === 0;
+
+  _adminCached = typeof process.getuid === "function" && process.getuid() === 0;
+  return _adminCached;
 }
 
 /**

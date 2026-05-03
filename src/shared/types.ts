@@ -60,6 +60,7 @@ export const IPC = {
   RESTORE_BACKUP:    "restoreBackup",
   OPEN_DOMAIN:       "openDomain",
   GET_HOSTS_PREVIEW: "getHostsPreview",
+  EDIT_DOMAIN:       "editDomain",
 } as const;
 
 export type IpcChannel = typeof IPC[keyof typeof IPC];
@@ -75,6 +76,7 @@ export interface DevDnsAPI {
   addDomain(payload: { subdomain: string; domain: string; port: number; https?: boolean }): Promise<IpcResponse<DomainEntry>>;
   removeDomain(domain: string):  Promise<IpcResponse>;
   toggleDomain(domain: string):  Promise<IpcResponse<DomainEntry>>;
+  editDomain(domain: string, patch: { port?: number; https?: boolean }): Promise<IpcResponse<DomainEntry>>;
   // Config
   getConfig():              Promise<IpcResponse<AppConfig>>;
   updateConfig(patch: Partial<AppConfig>): Promise<IpcResponse<AppConfig>>;
@@ -98,4 +100,5 @@ export interface DevDnsAPI {
   onDnsResolved(cb: (qname: string) => void): void;
   onProxyRequest(cb: (info: { host: string; target: string; method: string }) => void): void;
   onEngineError(cb: (info: { engine: string; message: string }) => void): void;
+  onEngineStatusChange(cb: (info: { engine: string; running: boolean }) => void): void;
 }
